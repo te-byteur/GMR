@@ -1,0 +1,725 @@
+import React, { useState, useEffect } from ‘react’;
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from ‘recharts’;
+import { Scale, TrendingDown, TrendingUp, Share2, Calendar, Award, Target, Apple, Flame, Dumbbell, Activity } from ‘lucide-react’;
+
+export default function FitnessTracker() {
+const [step, setStep] = useState(‘welcome’);
+const [userData, setUserData] = useState({
+name: ‘’,
+age: ‘’,
+gender: ‘male’,
+height: ‘’,
+weight: ‘’,
+targetWeight: ‘’,
+goal: ‘lose’,
+activityLevel: ‘moderate’,
+dietType: ‘balanced’
+});
+const [results, setResults] = useState(null);
+const [weeklyData, setWeeklyData] = useState([]);
+const [showShareCard, setShowShareCard] = useState(false);
+
+useEffect(() => {
+const saved = localStorage.getItem(‘fitnessData’);
+if (saved) {
+const data = JSON.parse(saved);
+setWeeklyData(data.weekly || []);
+if (data.userData) setUserData(data.userData);
+if (data.results) setResults(data.results);
+}
+}, []);
+
+const calculateResults = () => {
+const weight = parseFloat(userData.weight);
+const height = parseFloat(userData.height);
+const age = parseFloat(userData.age);
+
+```
+const bmi = (weight / ((height / 100) ** 2)).toFixed(1);
+
+let bmr;
+if (userData.gender === 'male') {
+  bmr = 10 * weight + 6.25 * height - 5 * age + 5;
+} else {
+  bmr = 10 * weight + 6.25 * height - 5 * age - 161;
+}
+
+const activityMultipliers = {
+  sedentary: 1.2,
+  light: 1.375,
+  moderate: 1.55,
+  active: 1.725,
+  veryActive: 1.9
+};
+const tdee = bmr * activityMultipliers[userData.activityLevel];
+
+let targetCalories;
+if (userData.goal === 'lose') {
+  targetCalories = tdee - 500;
+} else if (userData.goal === 'gain') {
+  targetCalories = tdee + 300;
+} else {
+  targetCalories = tdee;
+}
+
+let proteinPerKg;
+if (userData.goal === 'gain') proteinPerKg = 2;
+else if (userData.goal === 'lose') proteinPerKg = 1.6;
+else proteinPerKg = 1.2;
+
+const protein = (weight * proteinPerKg).toFixed(0);
+const carbs = ((targetCalories * 0.45) / 4).toFixed(0);
+const fats = ((targetCalories * 0.25) / 9).toFixed(0);
+
+let bmiCategory;
+if (bmi < 18.5) bmiCategory = 'نحيف';
+else if (bmi < 25) bmiCategory = 'طبيعي';
+else if (bmi < 30) bmiCategory = 'وزن زائد';
+else bmiCategory = 'سمنة';
+
+const calculatedResults = {
+  bmi,
+  bmiCategory,
+  bmr: bmr.toFixed(0),
+  tdee: tdee.toFixed(0),
+  targetCalories: targetCalories.toFixed(0),
+  protein,
+  carbs,
+  fats,
+  waterIntake: (weight * 35 / 1000).toFixed(1)
+};
+
+setResults(calculatedResults);
+setStep('results');
+```
+
+};
+
+const addWeeklyEntry = () => {
+const newEntry = {
+date: new Date().toLocaleDateString(‘ar-SA’),
+weight: parseFloat(userData.weight),
+week: weeklyData.length + 1
+};
+
+```
+const updated = [...weeklyData, newEntry];
+setWeeklyData(updated);
+
+localStorage.setItem('fitnessData', JSON.stringify({
+  userData,
+  results,
+  weekly: updated
+}));
+
+alert('✅ تم حفظ قياساتك بنجاح!');
+```
+
+};
+
+const getWeightDifference = () => {
+if (weeklyData.length < 2) return null;
+const first = weeklyData[0].weight;
+const last = weeklyData[weeklyData.length - 1].weight;
+const diff = (first - last).toFixed(1);
+return diff;
+};
+
+const getMealPlan = () => {
+const plans = {
+lose: {
+balanced: [
+‘🍳 الإفطار: 3 بيضات مسلوقة + توست أسمر + خيار’,
+‘🥗 الغداء: صدر دجاج مشوي (200غ) + أرز بني (نص كوب) + سلطة’,
+‘🍎 سناك: تفاحة + حفنة لوز (20 حبة)’,
+‘🐟 العشاء: سمك مشوي (150غ) + خضار مطبوخة’,
+‘🥤 قبل النوم: زبادي يوناني قليل الدسم’
+]
+},
+gain: {
+balanced: [
+‘🥞 الإفطار: 4 بيضات + شوفان + موز + زبدة فول سوداني’,
+‘🍗 الغداء: دجاج (250غ) + أرز (كوب) + خضار + زيت زيتون’,
+‘🥤 سناك: مخفوق بروتين + شوفان + موز’,
+‘🥩 العشاء: لحم أحمر (200غ) + بطاطس + سلطة’,
+‘🥛 قبل النوم: كاسيين بروتين + زبدة لوز’
+]
+},
+maintain: {
+balanced: [
+‘🍳 الإفطار: 2-3 بيضات + توست + خضار’,
+‘🍗 الغداء: بروتين (150غ) + أرز/مكرونة (كوب) + سلطة’,
+‘🍎 سناك: فواكه + مكسرات’,
+‘🐟 العشاء: سمك أو دجاج (150غ) + خضار’,
+‘🥛 قبل النوم: زبادي أو حليب’
+]
+}
+};
+
+```
+return plans[userData.goal]?.balanced || [];
+```
+
+};
+
+const getWorkoutPlan = () => {
+const plans = {
+lose: {
+title: ‘🔥 برنامج حرق الدهون’,
+frequency: ‘5-6 أيام بالأسبوع’,
+duration: ‘45-60 دقيقة’,
+focus: ‘كارديو عالي الشدة + تمارين وزن الجسم’,
+exercises: [
+{ name: ‘المشي السريع أو الهرولة’, duration: ‘30 دقيقة’, calories: ‘300-400 سعرة’, icon: ‘🏃’ },
+{ name: ‘نط الحبل’, duration: ‘15 دقيقة’, calories: ‘200-250 سعرة’, icon: ‘🪢’ },
+{ name: ‘تمارين HIIT (عالية الشدة)’, duration: ‘20 دقيقة’, calories: ‘250-350 سعرة’, icon: ‘💥’ },
+{ name: ‘سكوات (وزن الجسم)’, reps: ‘4 مجموعات × 15 تكرار’, icon: ‘🦵’ },
+{ name: ‘بوش آب (الضغط)’, reps: ‘3 مجموعات × 10-15 تكرار’, icon: ‘💪’ },
+{ name: ‘بلانك’, duration: ‘3 مجموعات × 30-60 ثانية’, icon: ‘🧘’ },
+{ name: ‘بربيز’, reps: ‘3 مجموعات × 10 تكرار’, icon: ‘🤸’ }
+],
+tips: [
+‘ركز على الكارديو 4-5 مرات أسبوعياً’,
+‘ضيف تمارين المقاومة 2-3 مرات’,
+‘استمر في الحركة طوال اليوم’,
+‘اشرب ماء كثير قبل وبعد التمرين’
+]
+},
+gain: {
+title: ‘💪 برنامج بناء العضلات’,
+frequency: ‘4-5 أيام بالأسبوع’,
+duration: ‘60-90 دقيقة’,
+focus: ‘تمارين الحديد الثقيلة + مركبة’,
+exercises: [
+{ name: ‘سكوات بالبار’, reps: ‘4 مجموعات × 8-12 تكرار’, icon: ‘🏋️’ },
+{ name: ‘ديدليفت’, reps: ‘4 مجموعات × 6-10 تكرار’, icon: ‘🏋️’ },
+{ name: ‘بنش برس’, reps: ‘4 مجموعات × 8-12 تكرار’, icon: ‘💪’ },
+{ name: ‘سحب علوي’, reps: ‘4 مجموعات × 8-12 تكرار’, icon: ‘💪’ },
+{ name: ‘أكتاف بالدمبل’, reps: ‘3 مجموعات × 10-12 تكرار’, icon: ‘🦾’ },
+{ name: ‘باي وتراي’, reps: ‘3 مجموعات × 10-15 تكرار’, icon: ‘💪’ },
+{ name: ‘كارديو خفيف’, duration: ‘15-20 دقيقة’, calories: ‘100-150 سعرة’, icon: ‘🚴’ }
+],
+schedule: [
+‘اليوم 1: صدر + تراي’,
+‘اليوم 2: ظهر + باي’,
+‘اليوم 3: راحة’,
+‘اليوم 4: أرجل + أكتاف’,
+‘اليوم 5: ذراع كامل’,
+‘اليوم 6-7: راحة’
+],
+tips: [
+‘ركز على الأوزان الثقيلة تدريجياً’,
+‘التكرارات 8-12 مثالية للتضخيم’,
+‘راحة 48 ساعة بين كل عضلة’,
+‘أكل كثير بعد التمرين مباشرة’,
+‘نوم 8 ساعات يومياً للاستشفاء’
+]
+},
+maintain: {
+title: ‘⚖️ برنامج الحفاظ على اللياقة’,
+frequency: ‘3-4 أيام بالأسبوع’,
+duration: ‘45 دقيقة’,
+focus: ‘توازن بين الكارديو والمقاومة’,
+exercises: [
+{ name: ‘كارديو متوسط الشدة’, duration: ‘20-30 دقيقة’, calories: ‘200-300 سعرة’, icon: ‘🏃’ },
+{ name: ‘تمارين وزن الجسم’, duration: ‘20 دقيقة’, icon: ‘🤸’ },
+{ name: ‘سكوات’, reps: ‘3 مجموعات × 12-15 تكرار’, icon: ‘🦵’ },
+{ name: ‘بوش آب’, reps: ‘3 مجموعات × 10-15 تكرار’, icon: ‘💪’ },
+{ name: ‘تمارين البطن’, reps: ‘3 مجموعات × 15-20 تكرار’, icon: ‘🏋️’ },
+{ name: ‘يوغا أو تمدد’, duration: ‘10-15 دقيقة’, icon: ‘🧘’ }
+],
+tips: [
+‘التنوع في التمارين مهم’,
+‘استمتع بالرياضة عشان تستمر’,
+‘المشي اليومي مفيد جداً’,
+‘استمع لجسمك وخذ راحة إذا احتجت’
+]
+}
+};
+
+```
+return plans[userData.goal] || plans.maintain;
+```
+
+};
+
+// Welcome Screen
+if (step === ‘welcome’) {
+return (
+<div className="min-h-screen bg-gradient-to-br from-purple-600 via-pink-500 to-red-500 flex items-center justify-center p-4">
+<div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center">
+<div className="text-6xl mb-4">💪</div>
+<h1 className="text-3xl font-bold text-gray-800 mb-4">رحلتك للصحة واللياقة</h1>
+<p className="text-gray-600 mb-8">احسب احتياجاتك، تتبع تقدمك، واحصل على خطة تمارين مخصصة!</p>
+
+```
+      <button
+        onClick={() => setStep('form')}
+        className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-4 rounded-xl font-bold text-lg hover:shadow-lg transform hover:scale-105 transition-all"
+      >
+        🚀 ابدأ الآن
+      </button>
+
+      {weeklyData.length > 0 && (
+        <button
+          onClick={() => setStep('progress')}
+          className="w-full mt-4 bg-gray-100 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-200 transition-all"
+        >
+          📊 عرض تقدمي
+        </button>
+      )}
+    </div>
+  </div>
+);
+```
+
+}
+
+// Form Screen
+if (step === ‘form’) {
+return (
+<div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 p-4 py-8">
+<div className="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8">
+<h2 className="text-3xl font-bold text-center mb-8 text-gray-800">📝 معلوماتك الشخصية</h2>
+
+```
+      <div className="space-y-4">
+        <input
+          type="text"
+          placeholder="الاسم"
+          value={userData.name}
+          onChange={(e) => setUserData({...userData, name: e.target.value})}
+          className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+        />
+
+        <div className="grid grid-cols-2 gap-4">
+          <input
+            type="number"
+            placeholder="العمر"
+            value={userData.age}
+            onChange={(e) => setUserData({...userData, age: e.target.value})}
+            className="p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+          />
+
+          <select
+            value={userData.gender}
+            onChange={(e) => setUserData({...userData, gender: e.target.value})}
+            className="p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+          >
+            <option value="male">ذكر</option>
+            <option value="female">أنثى</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <input
+            type="number"
+            placeholder="الطول (سم)"
+            value={userData.height}
+            onChange={(e) => setUserData({...userData, height: e.target.value})}
+            className="p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+          />
+
+          <input
+            type="number"
+            placeholder="الوزن (كجم)"
+            value={userData.weight}
+            onChange={(e) => setUserData({...userData, weight: e.target.value})}
+            className="p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+          />
+        </div>
+
+        <input
+          type="number"
+          placeholder="الوزن المستهدف (كجم)"
+          value={userData.targetWeight}
+          onChange={(e) => setUserData({...userData, targetWeight: e.target.value})}
+          className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+        />
+
+        <select
+          value={userData.goal}
+          onChange={(e) => setUserData({...userData, goal: e.target.value})}
+          className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+        >
+          <option value="lose">🔥 إنقاص الوزن (تنشيف)</option>
+          <option value="gain">💪 زيادة الوزن والعضلات (تضخيم)</option>
+          <option value="maintain">⚖️ الحفاظ على الوزن (لياقة)</option>
+        </select>
+
+        <select
+          value={userData.activityLevel}
+          onChange={(e) => setUserData({...userData, activityLevel: e.target.value})}
+          className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-purple-500 outline-none text-lg"
+        >
+          <option value="sedentary">🛋️ قليل الحركة</option>
+          <option value="light">🚶 نشاط خفيف (1-3 أيام/أسبوع)</option>
+          <option value="moderate">🏃 نشاط متوسط (3-5 أيام/أسبوع)</option>
+          <option value="active">💪 نشاط عالي (6-7 أيام/أسبوع)</option>
+          <option value="veryActive">🔥 نشاط عالي جداً (رياضي محترف)</option>
+        </select>
+
+        <button
+          onClick={calculateResults}
+          className="w-full bg-gradient-to-r from-green-500 to-blue-600 text-white py-5 rounded-xl font-bold text-xl hover:shadow-lg transform hover:scale-105 transition-all mt-6"
+        >
+          🎯 احسب احتياجاتي
+        </button>
+      </div>
+    </div>
+  </div>
+);
+```
+
+}
+
+// Results Screen
+if (step === ‘results’ && results) {
+const workoutPlan = getWorkoutPlan();
+
+```
+return (
+  <div className="min-h-screen bg-gradient-to-br from-green-400 to-blue-500 p-4 py-8">
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Main Results Card */}
+      <div className="bg-white rounded-3xl shadow-2xl p-8">
+        <h2 className="text-3xl font-bold text-center mb-2">🎉 خطتك الشخصية</h2>
+        <p className="text-center text-gray-600 mb-8">مرحباً {userData.name}!</p>
+
+        {/* BMI & Calories Cards */}
+        <div className="grid md:grid-cols-3 gap-6 mb-8">
+          <div className="bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl p-6 text-white text-center">
+            <Scale className="mx-auto mb-2" size={40} />
+            <div className="text-4xl font-bold">{results.bmi}</div>
+            <div className="text-sm opacity-90">{results.bmiCategory}</div>
+            <div className="text-xs mt-2">مؤشر كتلة الجسم</div>
+          </div>
+
+          <div className="bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl p-6 text-white text-center">
+            <Flame className="mx-auto mb-2" size={40} />
+            <div className="text-4xl font-bold">{results.targetCalories}</div>
+            <div className="text-sm opacity-90">سعرة/يوم</div>
+            <div className="text-xs mt-2">السعرات المستهدفة</div>
+          </div>
+
+          <div className="bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl p-6 text-white text-center">
+            <Apple className="mx-auto mb-2" size={40} />
+            <div className="text-4xl font-bold">{results.protein}</div>
+            <div className="text-sm opacity-90">غرام/يوم</div>
+            <div className="text-xs mt-2">البروتين</div>
+          </div>
+        </div>
+
+        {/* Macros */}
+        <div className="bg-gray-50 rounded-2xl p-6 mb-6">
+          <h3 className="text-xl font-bold mb-4 text-center">📊 توزيع المغذيات اليومية</h3>
+          <div className="grid grid-cols-3 gap-4 text-center">
+            <div>
+              <div className="text-3xl font-bold text-red-600">{results.protein}غ</div>
+              <div className="text-sm text-gray-600">بروتين</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-yellow-600">{results.carbs}غ</div>
+              <div className="text-sm text-gray-600">كربوهيدرات</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-green-600">{results.fats}غ</div>
+              <div className="text-sm text-gray-600">دهون</div>
+            </div>
+          </div>
+          <div className="mt-4 text-center">
+            <div className="text-2xl font-bold text-blue-600">{results.waterIntake} لتر</div>
+            <div className="text-sm text-gray-600">ماء يومياً 💧</div>
+          </div>
+        </div>
+
+        {/* Meal Plan */}
+        <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl p-6">
+          <h3 className="text-xl font-bold mb-4 text-center">🍽️ خطة الوجبات المقترحة</h3>
+          <div className="space-y-3">
+            {getMealPlan().map((meal, idx) => (
+              <div key={idx} className="bg-white p-4 rounded-xl shadow-sm">
+                {meal}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Workout Plan Card */}
+      <div className="bg-white rounded-3xl shadow-2xl p-8">
+        <div className="flex items-center justify-center gap-3 mb-6">
+          <Dumbbell size={40} className="text-purple-600" />
+          <h2 className="text-3xl font-bold text-gray-800">{workoutPlan.title}</h2>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-4 mb-6">
+          <div className="bg-gradient-to-br from-green-100 to-emerald-100 rounded-xl p-4 text-center">
+            <Calendar className="mx-auto mb-2 text-green-600" size={30} />
+            <div className="font-bold text-gray-800">{workoutPlan.frequency}</div>
+            <div className="text-sm text-gray-600">التردد</div>
+          </div>
+          <div className="bg-gradient-to-br from-blue-100 to-cyan-100 rounded-xl p-4 text-center">
+            <Activity className="mx-auto mb-2 text-blue-600" size={30} />
+            <div className="font-bold text-gray-800">{workoutPlan.duration}</div>
+            <div className="text-sm text-gray-600">المدة</div>
+          </div>
+          <div className="bg-gradient-to-br from-purple-100 to-pink-100 rounded-xl p-4 text-center">
+            <Target className="mx-auto mb-2 text-purple-600" size={30} />
+            <div className="font-bold text-gray-800">التركيز</div>
+            <div className="text-sm text-gray-600">{workoutPlan.focus}</div>
+          </div>
+        </div>
+
+        {/* Exercises List */}
+        <div className="space-y-4 mb-6">
+          <h3 className="text-xl font-bold text-center">💪 التمارين المقترحة</h3>
+          {workoutPlan.exercises.map((exercise, idx) => (
+            <div key={idx} className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl p-5 flex items-center gap-4">
+              <div className="text-4xl">{exercise.icon}</div>
+              <div className="flex-1">
+                <div className="font-bold text-lg text-gray-800">{exercise.name}</div>
+                <div className="text-gray-600">
+                  {exercise.duration && `⏱️ ${exercise.duration}`}
+                  {exercise.reps && `🔢 ${exercise.reps}`}
+                </div>
+                {exercise.calories && (
+                  <div className="text-sm text-red-600 font-semibold">🔥 {exercise.calories}</div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Weekly Schedule (if available) */}
+        {workoutPlan.schedule && (
+          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-6 mb-6">
+            <h3 className="text-xl font-bold mb-4 text-center">📅 جدول التمارين الأسبوعي</h3>
+            <div className="space-y-2">
+              {workoutPlan.schedule.map((day, idx) => (
+                <div key={idx} className="bg-white p-3 rounded-lg font-semibold text-gray-700">
+                  {day}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tips */}
+        <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl p-6">
+          <h3 className="text-xl font-bold mb-4 text-center">💡 نصائح مهمة</h3>
+          <ul className="space-y-3">
+            {workoutPlan.tips.map((tip, idx) => (
+              <li key={idx} className="flex items-start gap-3">
+                <span className="text-2xl">✅</span>
+                <span className="text-gray-700 pt-1">{tip}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="bg-white rounded-3xl shadow-2xl p-6">
+        <div className="grid md:grid-cols-2 gap-4">
+          <button
+            onClick={addWeeklyEntry}
+            className="bg-gradient-to-r from-green-500 to-emerald-600 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:shadow-lg transform hover:scale-105 transition-all"
+          >
+            <Calendar size={24} />
+            حفظ القياسات الأسبوعية
+          </button>
+
+          <button
+            onClick={() => setShowShareCard(true)}
+            className="bg-gradient-to-r from-pink-500 to-purple-600 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:shadow-lg transform hover:scale-105 transition-all"
+          >
+            <Share2 size={24} />
+            شارك خطتك
+          </button>
+        </div>
+
+        <button
+          onClick={() => setStep('welcome')}
+          className="w-full mt-4 bg-gray-200 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-300 transition-all"
+        >
+          ↩️ العودة للبداية
+        </button>
+      </div>
+    </div>
+  </div>
+);
+```
+
+}
+
+// Progress Screen
+if (step === ‘progress’) {
+const weightDiff = getWeightDifference();
+
+```
+return (
+  <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 p-4 py-8">
+    <div className="max-w-4xl mx-auto">
+      <div className="bg-white rounded-3xl shadow-2xl p-8">
+        <h2 className="text-3xl font-bold text-center mb-8">📈 تقدمك الأسبوعي</h2>
+
+        {weightDiff && (
+          <div className="bg-gradient-to-r from-green-400 to-blue-500 rounded-2xl p-8 text-white text-center mb-8">
+            <Award size={60} className="mx-auto mb-4" />
+            <h3 className="text-4xl font-bold mb-2">
+              {Math.abs(weightDiff)} كيلو
+            </h3>
+            <p className="text-xl">
+              {weightDiff > 0 ? (
+                <>
+                  <TrendingDown className="inline mr-2" />
+                  نزلت من وزنك! 🎉
+                </>
+              ) : (
+                <>
+                  <TrendingUp className="inline mr-2" />
+                  زدت في وزنك! 💪
+                </>
+              )}
+            </p>
+            <p className="text-sm mt-2 opacity-90">منذ البداية</p>
+          </div>
+        )}
+
+        {weeklyData.length > 0 && (
+          <div className="mb-8">
+            <h3 className="text-xl font-bold mb-4 text-center">📊 الرسم البياني</h3>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={weeklyData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="week" label={{ value: 'الأسبوع', position: 'bottom' }} />
+                <YAxis label={{ value: 'الوزن (كجم)', angle: -90, position: 'insideLeft' }} />
+                <Tooltip />
+                <Line type="monotone" dataKey="weight" stroke="#8b5cf6" strokeWidth={3} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        <div className="space-y-4 mb-6">
+          <h3 className="text-xl font-bold text-center">📋 سجل القياسات</h3>
+          {weeklyData.map((entry, idx) => (
+            <div key={idx} className="bg-gray-50 p-4 rounded-xl flex justify-between items-center">
+              <div>
+                <div className="font-bold">الأسبوع {entry.week}</div>
+                <div className="text-sm text-gray-600">{entry.date}</div>
+              </div>
+              <div className="text-2xl font-bold text-purple-600">
+                {entry.weight} كجم
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-4">
+          <button
+            onClick={() => setStep('form')}
+            className="bg-gradient-to-r from-blue-500 to-purple-600 text-white py-4 rounded-xl font-bold hover:shadow-lg transform hover:scale-105 transition-all"
+          >
+            ➕ إضافة قياس جديد
+          </button>
+
+          <button
+            onClick={() => setShowShareCard(true)}
+            className="bg-gradient-to-r from-pink-500 to-red-600 text-white py-4 rounded-xl font-bold hover:shadow-lg transform hover:scale-105 transition-all"
+          >
+            <Share2 className="inline mr-2" />
+            شارك تقدمك
+          </button>
+        </div>
+
+        <button
+          onClick={() => setStep('welcome')}
+          className="w-full mt-4 bg-gray-200 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-300 transition-all"
+        >
+          ↩️ العودة للبداية
+        </button>
+      </div>
+    </div>
+  </div>
+);
+```
+
+}
+
+// Share Card Modal
+if (showShareCard) {
+const weightDiff = getWeightDifference();
+
+```
+return (
+  <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50" onClick={() => setShowShareCard(false)}>
+    <div className="bg-white rounded-3xl p-8 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+      <div id="shareCard" className="bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl p-8 text-white text-center">
+        <div className="text-6xl mb-4">🏆</div>
+        <h2 className="text-3xl font-bold mb-4">إنجازي</h2>
+        
+        {weightDiff ? (
+          <>
+            <div className="text-6xl font-bold mb-2">
+              {Math.abs(weightDiff)} كجم
+            </div>
+            <p className="text-xl mb-6">
+              {weightDiff > 0 ? 'نزلت من وزني! 🔥' : 'زدت في وزني! 💪'}
+            </p>
+            
+            <div className="bg-white bg-opacity-20 rounded-xl p-4 mb-4">
+              <div className="grid grid-cols-2 gap-4 text-center">
+                <div>
+                  <div className="text-2xl font-bold">{weeklyData[0]?.weight}</div>
+                  <div className="text-sm opacity-90">البداية</div>
+                </div>
+                <div>
+                  <div className="text-2xl font-bold">{weeklyData[weeklyData.length - 1]?.weight}</div>
+                  <div className="text-sm opacity-90">الآن</div>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="text-5xl font-bold mb-4">{userData.name}</div>
+            <p className="text-xl mb-4">بدأت رحلتي للصحة واللياقة!</p>
+            <div className="bg-white bg-opacity-20 rounded-xl p-4 mb-4">
+              <div className="text-3xl font-bold mb-2">{userData.weight} كجم</div>
+              <div className="text-sm opacity-90">الوزن الحالي</div>
+              <div className="text-xl mt-2">🎯 الهدف: {userData.targetWeight} كجم</div>
+            </div>
+          </>
+        )}
+
+        <p className="text-sm opacity-90">تم بمساعدة موقع اللياقة 💪</p>
+      </div>
+
+      <div className="mt-6 space-y-3">
+        <button
+          onClick={() => {
+            alert('📸 اضغط لقطة شاشة الآن وشاركها على السوشال ميديا!\n\nخطوات:\n1. اضغط Screenshot\n2. اقص الصورة\n3. شاركها على سناب/انستا/تيك توك');
+          }}
+          className="w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white py-4 rounded-xl font-bold hover:shadow-lg transition-all"
+        >
+          📸 طريقة المشاركة
+        </button>
+
+        <button
+          onClick={() => setShowShareCard(false)}
+          className="w-full bg-gray-200 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-300 transition-all"
+        >
+          ✖️ إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+);
+```
+
+}
+
+return null;
+}
